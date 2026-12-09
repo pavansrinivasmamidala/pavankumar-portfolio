@@ -1,0 +1,63 @@
+{
+  "name": "pavankumar-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p cypress",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "cy:open": "cypress open",
+    "cy:run": "cypress run --browser electron",
+    "e2e": "start-server-and-test \"next start -p 3330\" http://localhost:3330 cy:run",
+    "lhci": "lhci autorun",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "geist": "1.9.2",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "web-vitals": "6.2.3"
+  },
+  "devDependencies": {
+    "@lhci/cli": "0.16.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/jest": "30.0.0",
+    "@types/jest-axe": "3.5.9",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
+    "cypress": "15.21.2",
+    "cypress-axe": "1.7.0",
+    "cypress-real-events": "1.15.1",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "jest": "30.5.2",
+    "jest-axe": "11.0.0",
+    "jest-environment-jsdom": "30.5.2",
+    "prettier": "3.10.2",
+    "start-server-and-test": "3.0.13",
+    "tailwindcss": "4.3.3",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "allowScripts": {
+    "cypress@15.21.2": true,
+    "@parcel/watcher": false
+  }
+}

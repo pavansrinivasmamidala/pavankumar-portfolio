@@ -1,0 +1,11 @@
+.next
+node_modules
+package-lock.json
+coverage
+.lighthouseci
+cypress/screenshots
+cypress/videos
+next-env.d.ts
+docs/*.png
+AGENTS.md
+.github
