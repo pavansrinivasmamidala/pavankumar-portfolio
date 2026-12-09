@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pavansrinivasmamidala/pavankumar-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/pavansrinivasmamidala/pavankumar-portfolio/actions/workflows/ci.yml)
 
-**Live:** https://pavankumar.work (final domain, once bought and pointed at Vercel — see [Custom domain](#custom-domain-pavankumarwork)). Until then it lives at the Vercel URL of the `pavankumar-portfolio` project.
+**Live:** https://pavankumar-portfolio-virid.vercel.app (the Vercel production URL of the `pavankumar-portfolio` project). The final address is https://pavankumar.work once the domain is bought and pointed at Vercel — see [Custom domain](#custom-domain-pavankumarwork).
 
 The portfolio of Pavan Kumar, Senior Front-End Engineer (React · Angular · TypeScript). The direction is **“Built to spec”**: a front-end engineer’s site should prove the craft rather than describe it. It showcases three projects — [Ally UI](https://github.com/pavansrinivasmamidala/ally-ui), [Larkspur Health](https://github.com/pavansrinivasmamidala/larkspur-portal) and [TaskFlow](https://github.com/pavansrinivasmamidala/taskflow) — each with a case study and a spec sheet of real, dated measurements. Press <kbd>I</kbd> anywhere to turn on **Inspect mode** and see the page’s own components, ARIA roles and spacing; the footer shows the page’s live Core Web Vitals, measured in your browser.
 
@@ -103,16 +103,14 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, Jest, build,
 
 **Budgets** (enforced in CI): Lighthouse mobile Performance ≥ 95; Accessibility, Best Practices and SEO = 100; first-load JS ≤ 160 kB gzip; total page weight ≤ 400 kB; LCP ≤ 2.5 s; CLS ≤ 0.1; zero axe violations (WCAG 2.0/2.1 A + AA and best practices); motion under 250 ms and off under `prefers-reduced-motion`.
 
-**Measured** on 2026-12-09 with Lighthouse 13.6 (Lighthouse CI, mobile emulation, simulated slow 4G, median of 3 runs) against the production build served with `next start`:
+**Measured on the live site** on 2026-12-09 with Lighthouse 13.6 (Lighthouse CI, mobile emulation, simulated slow 4G, 4× CPU slowdown, median of 5 runs) against the production deployment at https://pavankumar-portfolio-virid.vercel.app:
 
-| Page                    | Performance | Accessibility | Best Practices | SEO |
-| ----------------------- | ----------- | ------------- | -------------- | --- |
-| `/`                     | 100         | 100           | 100            | 100 |
-| `/work/ally-ui`         | 100         | 100           | 100            | 100 |
-| `/work/larkspur-portal` | 100         | 100           | 100            | 100 |
-| `/colophon`             | 100         | 100           | 100            | 100 |
+| Page            | Performance      | Accessibility | Best Practices | SEO | LCP   | CLS |
+| --------------- | ---------------- | ------------- | -------------- | --- | ----- | --- |
+| `/`             | 99 (runs 97–100) | 100           | 100            | 100 | 0.9 s | 0   |
+| `/work/ally-ui` | 100 (all 5 runs) | 100           | 100            | 100 | 0.9 s | 0   |
 
-First-load JavaScript on `/` was 148 kB gzip, almost all of it React and the Next.js runtime; LCP in the lab was ~0.9 s on `/` and ~0.75 s on the other pages, with CLS 0. These are local lab numbers; re-measure against the deployed URL and update `src/content/measurements.ts` with the new date.
+First-load JavaScript on `/` is 149 kB transferred, almost all of it React and the Next.js runtime; the whole page is about 320 kB. The same day, the local production build (`next start`, median of 3) scored 100 / 100 / 100 / 100 on `/`, `/work/ally-ui`, `/work/larkspur-portal` and `/colophon`. When the numbers change, update `src/content/measurements.ts` with the new date.
 
 How it gets there: every page is a Server Component prerendered at build time; the only client components are the Inspect toggle, the theme toggle, the vitals readout and the theme script; fonts are self-hosted with `next/font`; there are no images on the critical path (OG images are generated at build time); and `web-vitals` is code-split and loaded after hydration.
 

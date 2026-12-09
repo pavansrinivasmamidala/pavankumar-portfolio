@@ -213,7 +213,9 @@ export default function Colophon() {
           </table>
         </div>
         <dl className="mt-6 grid max-w-md grid-cols-[1fr_auto] gap-x-6 border-t border-ink pt-3 font-mono text-xs">
-          <dt className="text-muted">First-load JavaScript on “/” (gzip, React and Next.js included)</dt>
+          <dt className="text-muted">
+            First-load JavaScript on “/” (transferred, React and Next.js included)
+          </dt>
           <dd>
             <MeasurementValue measurement={firstLoadJsKb} unit="kB" />
           </dd>
