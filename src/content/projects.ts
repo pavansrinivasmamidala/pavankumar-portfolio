@@ -9,7 +9,16 @@ import type { projectSlugs } from "./slugs";
  * To record a measurement, replace `unmeasured` with `measured(value, "YYYY-MM-DD")`.
  */
 
-export interface Measurement {
+export interface MeasurementDetail {
+  /** Overrides how the value is printed, e.g. a range "216–231". */
+  display?: string;
+  /** Replaces the row's default qualifier, e.g. "mobile · board page". */
+  qualifier?: string;
+  /** One line of context shown under the value, e.g. a breakdown. */
+  note?: string;
+}
+
+export interface Measurement extends MeasurementDetail {
   /** The measured value, or null when not measured yet. */
   value: number | null;
   /** ISO date (YYYY-MM-DD) the value was measured, or null. */
@@ -18,11 +27,11 @@ export interface Measurement {
 
 export const unmeasured: Measurement = { value: null, measuredOn: null };
 
-export function measured(value: number, measuredOn: string): Measurement {
+export function measured(value: number, measuredOn: string, detail: MeasurementDetail = {}): Measurement {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(measuredOn)) {
     throw new Error(`measuredOn must be YYYY-MM-DD, got "${measuredOn}"`);
   }
-  return { value, measuredOn };
+  return { value, measuredOn, ...detail };
 }
 
 export interface SpecSheetData {
@@ -36,6 +45,11 @@ export interface SpecSheetData {
   testCount: Measurement;
   /** First-load JavaScript, compressed, in kB. */
   jsBundleKb: Measurement;
+  /**
+   * Where and how the numbers were taken, shown on the sheet, e.g.
+   * "Measured locally on production builds, 2026-12-09 — not live-site figures."
+   */
+  basis?: string;
 }
 
 export interface Decision {
@@ -68,13 +82,11 @@ export interface Project {
   codeUrl: string;
 }
 
-const emptySpec = (): SpecSheetData => ({
-  lighthousePerformance: unmeasured,
-  lighthouseAccessibility: unmeasured,
-  axeViolations: unmeasured,
-  testCount: unmeasured,
-  jsBundleKb: unmeasured,
-});
+/** The day the sibling projects' numbers were taken. */
+const MEASURED_ON = "2026-12-09";
+
+/** None of the projects is deployed yet, so every number is from a local production build. */
+const LOCAL_BASIS = `Measured locally on production builds, ${MEASURED_ON}. Not live-site figures: re-measured once deployed.`;
 
 export const projects: readonly Project[] = [
   {
@@ -91,7 +103,7 @@ export const projects: readonly Project[] = [
     built: [
       "A component library in React and TypeScript with Storybook as both the documentation site and the place each component's states are exercised.",
       "Each component documents its keyboard interaction and the ARIA it relies on, next to live examples, so the contract is visible to the people using it.",
-      "An automated accessibility check (jest-axe) runs against components in the unit test suite, so a regression fails CI instead of reaching a review.",
+      "Automated accessibility checks at two levels: jest-axe in every component's unit tests, and an axe-core scan of every Storybook story in a real browser, in both themes. A regression fails CI instead of reaching a review.",
     ],
     decisions: [
       {
@@ -100,29 +112,44 @@ export const projects: readonly Project[] = [
       },
       {
         title: "Make the accessible path the typed path",
-        body: "TypeScript props are the first documentation a developer reads. Where a component needs an accessible name, the types ask for one, instead of a comment hoping someone remembers.",
+        body: "TypeScript props are the first documentation a developer reads. An icon-only button can't be used without a label: `label` is a required prop and becomes its accessible name, instead of a comment hoping someone remembers.",
       },
       {
-        title: "Storybook as the test surface",
-        body: "Stories double as fixtures: the states shown in the docs are the states the tests check, so the docs can't quietly drift from the behaviour.",
+        title: "Every documented state is checked",
+        body: "Each Storybook story is scanned with axe in light and dark themes, so the states shown in the docs are states that pass, and the docs can't quietly drift into examples that fail.",
       },
     ],
     accessibility: [
       "Built to WCAG 2.1 AA: visible focus, keyboard-complete interactions, semantic HTML first and ARIA only where HTML runs out.",
-      "jest-axe runs in the unit suite; zero violations is the bar for merging.",
-      "Respects prefers-reduced-motion in every component that animates.",
+      "Zero axe violations is the bar for merging: jest-axe in the unit suite, plus a browser scan of every story in both themes.",
+      "Motion uses duration tokens that drop to 0 ms under prefers-reduced-motion.",
+      "Checked with automated tools and the keyboard so far; a manual screen-reader pass hasn't been done yet.",
     ],
     performance: [
       "A component library ships inside other people's pages, so its weight is their cost. Bundle size is tracked as a spec, not an afterthought.",
-      "The measured size is reported on the spec sheet below once taken.",
+      "The whole library is 16.24 kB gzipped (11.32 kB JS + 4.93 kB CSS), with plain CSS tokens and no CSS-in-JS runtime, measured locally on 2026-12-09.",
+      "The Lighthouse score on the spec sheet is for the Storybook intro page, and it is 62: most of that weight is Storybook's own UI, not the library. It's shown as measured.",
     ],
     testing: [
       "Jest and Testing Library test behaviour the way a user drives it: by role, by label, by keyboard.",
-      "jest-axe adds an automated accessibility assertion to component tests.",
-      "CI runs lint, typecheck, tests and the Storybook build on every push.",
+      "jest-axe adds an automated accessibility assertion to every component's tests; statement coverage is 96.85%.",
+      "CI runs lint, typecheck, tests with coverage, the library build and a size check, then builds Storybook and scans every story with axe.",
     ],
     stack: ["React", "TypeScript", "Storybook", "Jest", "Testing Library", "jest-axe", "WCAG 2.1"],
-    spec: emptySpec(),
+    spec: {
+      lighthousePerformance: measured(62, MEASURED_ON, {
+        qualifier: "mobile · Storybook intro page",
+        note: "The weight is Storybook's own UI, not the library.",
+      }),
+      lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "Storybook intro page" }),
+      axeViolations: measured(0, MEASURED_ON, { note: "70 stories × 2 themes = 140 checks" }),
+      testCount: measured(143, MEASURED_ON, { qualifier: "Jest", note: "96.85% statement coverage" }),
+      jsBundleKb: measured(16.24, MEASURED_ON, {
+        qualifier: "whole library, gzip",
+        note: "11.32 kB JS + 4.93 kB CSS",
+      }),
+      basis: LOCAL_BASIS,
+    },
     liveUrl: siteUrls.ui,
     codeUrl: `${githubProfile}/ally-ui`,
   },
@@ -160,13 +187,15 @@ export const projects: readonly Project[] = [
       },
     ],
     accessibility: [
-      "Designed for WCAG 2.1 AA with older and low-vision patients in mind: generous type, strong contrast, clear focus and no time-limited interactions.",
-      "Data tables use real table semantics so screen readers can announce headers.",
-      "Cypress runs axe checks against the main patient and clinician flows.",
+      "Designed for WCAG 2.1 AA with older and low-vision patients in mind: text enlarges to 200% and reflows without clipping, a one-click high-contrast mode, 44 px targets and a 3 px focus ring.",
+      "Never colour alone: lab flags say “Above range” or “Below range”, and every trend chart has a full data table with real table semantics.",
+      "Cypress runs axe on every page and state, then again at 200% text in high contrast: 0 violations across 15 pages and states, measured locally on 2026-12-09.",
     ],
     performance: [
-      "Server rendering for first paint, with client-side data fetching only where views are interactive.",
-      "Core Web Vitals are measured and reported on the spec sheet once the demo is live.",
+      "Partial Prerendering: a static shell is served at once and the per-visitor parts stream in behind same-size skeletons, so nothing shifts. Server Components run GraphQL in-process and seed the Apollo cache, so hydration needs no extra request.",
+      "Lighthouse mobile scores 100 for performance on the patient home, appointments and lab results pages (LCP 0.9–1.1 s, CLS 0).",
+      "Searching, filtering, sorting and paging the 5,000-row clinician table: INP 35 ms under mobile emulation with a 4× CPU slowdown.",
+      "All of these are local measurements on a production build, 2026-12-09; the live site will be re-measured once deployed.",
     ],
     testing: [
       "Jest for units and components; Cypress for end-to-end flows through the portal and dashboard.",
@@ -184,7 +213,23 @@ export const projects: readonly Project[] = [
       "Jest",
       "Cypress",
     ],
-    spec: emptySpec(),
+    spec: {
+      lighthousePerformance: measured(100, MEASURED_ON, {
+        qualifier: "mobile · 3 patient pages",
+        note: "Home, appointments and lab results all 100; LCP 0.9–1.1 s, CLS 0",
+      }),
+      lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "same 3 pages" }),
+      axeViolations: measured(0, MEASURED_ON, {
+        note: "15 pages and states, plus 5 again at 200% text in high contrast",
+      }),
+      testCount: measured(65, MEASURED_ON, { note: "45 Jest + 20 Cypress" }),
+      jsBundleKb: measured(231, MEASURED_ON, {
+        display: "216–231",
+        qualifier: "first load, transferred",
+        note: "Range across the 3 patient pages",
+      }),
+      basis: LOCAL_BASIS,
+    },
     liveUrl: siteUrls.portal,
     codeUrl: `${githubProfile}/larkspur-portal`,
   },
@@ -220,16 +265,17 @@ export const projects: readonly Project[] = [
     ],
     accessibility: [
       "Built to WCAG 2.1 AA: keyboard-complete, visible focus, semantic landmarks.",
-      "Anything that can be dragged can also be done with the keyboard.",
-      "Cypress runs axe checks against the main flows.",
+      "Anything that can be dragged can also be done from the keyboard, two ways: Alt + arrow keys on a focused card, or its Move menu. Both announce the result through a live region.",
+      "Cypress runs axe on every page and dialog the end-to-end tests visit: 0 violations, measured locally on 2026-12-09.",
     ],
     performance: [
-      "Angular production builds with lazy-loaded routes.",
-      "Measured numbers are reported on the spec sheet once the app is live.",
+      "Every feature area is a lazy-loaded route; the initial bundle is just Angular, the router and auth (about 106 kB transferred). Material, forms and dialogs load when needed.",
+      "Lighthouse mobile, median of 5 runs: 96 on the login page and 90 on the board (single runs 87–90). The board's LCP waits for its lazy chunks and two API calls under simulated slow 4G, so it sits right at the 90 target rather than comfortably above it.",
+      "These are local measurements on a production build, 2026-12-09; the live site will be re-measured once deployed.",
     ],
     testing: [
       "Jest for components and services; Cypress for end-to-end flows.",
-      "API endpoints are tested against the seeded in-memory store, so tests need no database.",
+      "The same API test suite runs against both stores: the in-memory one and real Postgres compiled to WebAssembly (PGlite), so tests need no database server.",
       "CI runs lint, typecheck, unit tests, build and Cypress headless.",
     ],
     stack: [
@@ -243,7 +289,20 @@ export const projects: readonly Project[] = [
       "Jest",
       "Cypress",
     ],
-    spec: emptySpec(),
+    spec: {
+      lighthousePerformance: measured(90, MEASURED_ON, {
+        qualifier: "mobile · board, median of 5",
+        note: "Single runs 87–90; login page 96",
+      }),
+      lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "login and board" }),
+      axeViolations: measured(0, MEASURED_ON, { note: "Every page and dialog the Cypress tests visit" }),
+      testCount: measured(181, MEASURED_ON, { note: "80 Jest (app) + 85 Jest (API) + 16 Cypress" }),
+      jsBundleKb: measured(106, MEASURED_ON, {
+        qualifier: "initial, est. transfer",
+        note: "401 kB raw; everything else is lazy-loaded",
+      }),
+      basis: LOCAL_BASIS,
+    },
     liveUrl: siteUrls.taskflow,
     codeUrl: `${githubProfile}/taskflow`,
   },

@@ -9,13 +9,15 @@ export interface SpecRow {
 }
 
 export function specRows(spec: SpecSheetData): SpecRow[] {
-  return [
+  const rows: SpecRow[] = [
     { label: "Lighthouse Perf.", qualifier: "mobile", measurement: spec.lighthousePerformance },
     { label: "Lighthouse A11y", measurement: spec.lighthouseAccessibility },
     { label: "axe violations", measurement: spec.axeViolations },
     { label: "Tests", qualifier: "unit + e2e", measurement: spec.testCount },
     { label: "JS bundle", qualifier: "first load, gzip", measurement: spec.jsBundleKb, unit: "kB" },
   ];
+  // A measurement can say more precisely what it measured than the row's default.
+  return rows.map((row) => ({ ...row, qualifier: row.measurement.qualifier ?? row.qualifier }));
 }
 
 export function MeasurementValue({ measurement, unit }: { measurement: Measurement; unit?: string }) {
@@ -30,7 +32,7 @@ export function MeasurementValue({ measurement, unit }: { measurement: Measureme
   return (
     <>
       <span className="tabular-nums">
-        {measurement.value}
+        {measurement.display ?? measurement.value}
         {unit ? <span className="text-muted"> {unit}</span> : null}
       </span>
       {measurement.measuredOn ? (
@@ -38,6 +40,9 @@ export function MeasurementValue({ measurement, unit }: { measurement: Measureme
           <span className="sr-only">measured </span>
           <time dateTime={measurement.measuredOn}>{measurement.measuredOn}</time>
         </span>
+      ) : null}
+      {measurement.note ? (
+        <span className="mt-0.5 block text-[0.625rem] leading-4 text-muted">{measurement.note}</span>
       ) : null}
     </>
   );
@@ -100,9 +105,12 @@ export function SpecSheet({
           </div>
         ))}
       </dl>
-      {!anyMeasured ? (
-        <p className="border-t border-ink px-3 py-2 font-mono text-[0.625rem] leading-4 text-muted">
-          “—” = not measured yet. Only real, dated measurements go here.
+      {spec.basis || !anyMeasured ? (
+        <p
+          className="border-t border-ink px-3 py-2 font-mono text-[0.625rem] leading-4 text-muted"
+          data-testid="spec-basis"
+        >
+          {spec.basis ?? "“—” = not measured yet. Only real, dated measurements go here."}
         </p>
       ) : null}
     </div>

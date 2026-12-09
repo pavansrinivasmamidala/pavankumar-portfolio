@@ -1,4 +1,5 @@
 import { getAdjacentProjects, getProject, projects } from "@/content/projects";
+import { specRows } from "@/components/SpecSheet";
 import { lighthouseRuns } from "@/content/measurements";
 import { projectSlugs } from "@/content/slugs";
 import { getContact, siteUrls } from "@/content/site";
@@ -22,12 +23,33 @@ describe("projects content", () => {
 
   it("never shows a number without a date (honesty rule)", () => {
     const all = [
-      ...projects.flatMap((p) => Object.values(p.spec)),
+      ...projects.flatMap((p) => specRows(p.spec).map((r) => r.measurement)),
       ...lighthouseRuns.flatMap((r) => [r.performance, r.accessibility, r.bestPractices, r.seo]),
     ];
     for (const m of all) {
       expect(m.value === null).toBe(m.measuredOn === null);
     }
+  });
+
+  it("labels every project's numbers as local measurements, not live-site figures", () => {
+    for (const p of projects) {
+      expect(p.spec.basis).toMatch(
+        /^Measured locally on production builds, \d{4}-\d{2}-\d{2}\. Not live-site figures/,
+      );
+    }
+  });
+
+  it("shows Ally UI's Storybook score as measured, with the reason", () => {
+    const perf = getProject("ally-ui")!.spec.lighthousePerformance;
+    expect(perf.value).toBe(62);
+    expect(perf.qualifier).toMatch(/Storybook intro page/);
+    expect(perf.note).toMatch(/Storybook's own UI, not the library/);
+  });
+
+  it("never claims a manual screen-reader pass for Ally UI", () => {
+    const text = JSON.stringify(getProject("ally-ui"));
+    expect(text).toMatch(/manual screen-reader pass hasn't been done yet/);
+    expect(text).not.toMatch(/tested with (a )?screen readers?/i);
   });
 
   it("states that Larkspur is an independent demo with synthetic data", () => {

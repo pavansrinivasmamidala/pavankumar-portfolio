@@ -42,6 +42,31 @@ describe("SpecSheet", () => {
     expect(within(sheet).getAllByText("—")).toHaveLength(3);
   });
 
+  it("shows a range, a project-specific qualifier, a note and the basis line", () => {
+    render(
+      <SpecSheet
+        id="s"
+        spec={{
+          ...empty,
+          jsBundleKb: measured(231, "2026-12-09", {
+            display: "216–231",
+            qualifier: "first load, transferred",
+            note: "Range across 3 pages",
+          }),
+          basis: "Measured locally on production builds, 2026-12-09. Not live-site figures.",
+        }}
+        stack={["React"]}
+      />,
+    );
+    const sheet = screen.getByTestId("spec-sheet");
+    expect(sheet).toHaveTextContent("216–231 kB");
+    expect(sheet).not.toHaveTextContent("first load, gzip");
+    expect(sheet).toHaveTextContent("first load, transferred");
+    expect(sheet).toHaveTextContent("Range across 3 pages");
+    expect(screen.getByTestId("spec-basis")).toHaveTextContent(/^Measured locally on production builds/);
+    expect(sheet).not.toHaveTextContent("not measured yet. Only real");
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<SpecSheet id="s" spec={empty} stack={["React"]} headingLevel={2} />);
     expect(screen.getByRole("heading", { level: 2, name: "Spec sheet" })).toBeInTheDocument();
