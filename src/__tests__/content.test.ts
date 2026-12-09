@@ -31,17 +31,16 @@ describe("projects content", () => {
     }
   });
 
-  it("labels every project's numbers as local measurements, not live-site figures", () => {
+  it("labels every project's numbers as measured live, and says where the rest come from", () => {
     for (const p of projects) {
-      expect(p.spec.basis).toMatch(
-        /^Measured locally on production builds, \d{4}-\d{2}-\d{2}\. Not live-site figures/,
-      );
+      expect(p.spec.basis).toMatch(/^Measured live, \d{4}-\d{2}-\d{2}: Lighthouse /);
+      expect(p.spec.basis).not.toMatch(/locally/);
     }
   });
 
   it("shows Ally UI's Storybook score as measured, with the reason", () => {
     const perf = getProject("ally-ui")!.spec.lighthousePerformance;
-    expect(perf.value).toBe(62);
+    expect(perf.value).toBe(71);
     expect(perf.qualifier).toMatch(/Storybook intro page/);
     expect(perf.note).toMatch(/Storybook's own UI, not the library/);
   });

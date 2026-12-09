@@ -51,7 +51,7 @@ The portfolio of Pavan Kumar, Senior Front-End Engineer (React · Angular · Typ
 
 Everything on the site comes from typed files in `src/content/`:
 
-- `projects.ts` — the three projects: copy, stack, links and the **spec sheet**. A stat is either `unmeasured` (renders “—”) or `measured(value, "YYYY-MM-DD", { qualifier?, note?, display? })`; a unit test fails if a value has no date. The current numbers were measured on 2026-12-09 against local production builds of each project (none is deployed yet), and each sheet says so; re-measure against the live URLs once they are up.
+- `projects.ts` — the three projects: copy, stack, links and the **spec sheet**. A stat is either `unmeasured` (renders “—”) or `measured(value, "YYYY-MM-DD", { qualifier?, note?, display? })`; a unit test fails if a value has no date. The current Lighthouse numbers were measured on 2026-12-09 against each project’s live deployment, and each sheet says which figures are live and which come from the project’s own test and build runs.
 - `profile.ts` — resume facts: title, positioning line, experience, education, skills and principles.
 - `measurements.ts` — this site’s own Lighthouse scores and budgets (shown on `/colophon`).
 - `site.ts` — URLs and contact links, from env vars.

@@ -53,7 +53,7 @@ describe("SpecSheet", () => {
             qualifier: "first load, transferred",
             note: "Range across 3 pages",
           }),
-          basis: "Measured locally on production builds, 2026-12-09. Not live-site figures.",
+          basis: "Measured live, 2026-12-09: Lighthouse against the deployed site.",
         }}
         stack={["React"]}
       />,
@@ -63,7 +63,7 @@ describe("SpecSheet", () => {
     expect(sheet).not.toHaveTextContent("first load, gzip");
     expect(sheet).toHaveTextContent("first load, transferred");
     expect(sheet).toHaveTextContent("Range across 3 pages");
-    expect(screen.getByTestId("spec-basis")).toHaveTextContent(/^Measured locally on production builds/);
+    expect(screen.getByTestId("spec-basis")).toHaveTextContent(/^Measured live, 2026-12-09/);
     expect(sheet).not.toHaveTextContent("not measured yet. Only real");
   });
 

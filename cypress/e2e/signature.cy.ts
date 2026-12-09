@@ -105,16 +105,13 @@ describe("Live vitals", () => {
 });
 
 describe("Spec sheets", () => {
-  it("every project card has a spec sheet labelled as local measurements", () => {
+  it("every project card has a spec sheet labelled as measured live", () => {
     cy.visit("/");
     cy.get("[data-testid=project-card]")
       .should("have.length", 3)
       .each(($card) => {
         cy.wrap($card).find("[data-testid=spec-sheet]").should("exist").and("contain.text", "Lighthouse");
-        cy.wrap($card)
-          .find("[data-testid=spec-basis]")
-          .should("contain.text", "Measured locally")
-          .and("contain.text", "Not live-site figures");
+        cy.wrap($card).find("[data-testid=spec-basis]").should("contain.text", "Measured live, 2026-12-09");
         cy.wrap($card).find("[data-testid=spec-sheet] time").should("have.attr", "datetime", "2026-12-09");
       });
   });

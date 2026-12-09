@@ -47,7 +47,7 @@ export interface SpecSheetData {
   jsBundleKb: Measurement;
   /**
    * Where and how the numbers were taken, shown on the sheet, e.g.
-   * "Measured locally on production builds, 2026-12-09 — not live-site figures."
+   * "Measured live, 2026-12-09: Lighthouse against the deployed site …"
    */
   basis?: string;
 }
@@ -85,8 +85,8 @@ export interface Project {
 /** The day the sibling projects' numbers were taken. */
 const MEASURED_ON = "2026-12-09";
 
-/** None of the projects is deployed yet, so every number is from a local production build. */
-const LOCAL_BASIS = `Measured locally on production builds, ${MEASURED_ON}. Not live-site figures: re-measured once deployed.`;
+/** Every sheet says where its numbers come from: Lighthouse on the live site, the rest from the repo's own runs. */
+const liveBasis = (detail: string) => `Measured live, ${MEASURED_ON}: ${detail}`;
 
 export const projects: readonly Project[] = [
   {
@@ -128,7 +128,7 @@ export const projects: readonly Project[] = [
     performance: [
       "A component library ships inside other people's pages, so its weight is their cost. Bundle size is tracked as a spec, not an afterthought.",
       "The whole library is 16.24 kB gzipped (11.32 kB JS + 4.93 kB CSS), with plain CSS tokens and no CSS-in-JS runtime, measured locally on 2026-12-09.",
-      "The Lighthouse score on the spec sheet is for the Storybook intro page, and it is 62: most of that weight is Storybook's own UI, not the library. It's shown as measured.",
+      "The Lighthouse score on the spec sheet is for the live Storybook intro page, and it is 71: almost all of that weight is Storybook's own manager application, not the library (the docs page on its own scores 81). It's shown as measured.",
     ],
     testing: [
       "Jest and Testing Library test behaviour the way a user drives it: by role, by label, by keyboard.",
@@ -137,9 +137,9 @@ export const projects: readonly Project[] = [
     ],
     stack: ["React", "TypeScript", "Storybook", "Jest", "Testing Library", "jest-axe", "WCAG 2.1"],
     spec: {
-      lighthousePerformance: measured(62, MEASURED_ON, {
+      lighthousePerformance: measured(71, MEASURED_ON, {
         qualifier: "mobile · Storybook intro page",
-        note: "The weight is Storybook's own UI, not the library.",
+        note: "The weight is Storybook's own UI, not the library. Docs page alone: 81",
       }),
       lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "Storybook intro page" }),
       axeViolations: measured(0, MEASURED_ON, { note: "70 stories × 2 themes = 140 checks" }),
@@ -148,7 +148,9 @@ export const projects: readonly Project[] = [
         qualifier: "whole library, gzip",
         note: "11.32 kB JS + 4.93 kB CSS",
       }),
-      basis: LOCAL_BASIS,
+      basis: liveBasis(
+        "Lighthouse against the deployed Storybook (median of 3). Tests, axe and bundle size from the repo's own test and build runs the same day.",
+      ),
     },
     liveUrl: siteUrls.ui,
     codeUrl: `${githubProfile}/ally-ui`,
@@ -189,13 +191,13 @@ export const projects: readonly Project[] = [
     accessibility: [
       "Designed for WCAG 2.1 AA with older and low-vision patients in mind: text enlarges to 200% and reflows without clipping, a one-click high-contrast mode, 44 px targets and a 3 px focus ring.",
       "Never colour alone: lab flags say “Above range” or “Below range”, and every trend chart has a full data table with real table semantics.",
-      "Cypress runs axe on every page and state, then again at 200% text in high contrast: 0 violations across 15 pages and states, measured locally on 2026-12-09.",
+      "Cypress runs axe on every page and state, then again at 200% text in high contrast: 0 violations across 15 pages and states, and 0 again against the live site, 2026-12-09.",
     ],
     performance: [
       "Partial Prerendering: a static shell is served at once and the per-visitor parts stream in behind same-size skeletons, so nothing shifts. Server Components run GraphQL in-process and seed the Apollo cache, so hydration needs no extra request.",
-      "Lighthouse mobile scores 100 for performance on the patient home, appointments and lab results pages (LCP 0.9–1.1 s, CLS 0).",
-      "Searching, filtering, sorting and paging the 5,000-row clinician table: INP 35 ms under mobile emulation with a 4× CPU slowdown.",
-      "All of these are local measurements on a production build, 2026-12-09; the live site will be re-measured once deployed.",
+      "On the live site, Lighthouse mobile scores 100 for performance on the patient home, appointments and lab results pages (LCP 0.9 s, CLS 0).",
+      "Searching, filtering, sorting and paging the 5,000-row clinician table: INP 101 ms on the live site (35 ms on a local production build), under mobile emulation with a 4× CPU slowdown.",
+      "Measured on the live deployment on 2026-12-09, with no database connected.",
     ],
     testing: [
       "Jest for units and components; Cypress for end-to-end flows through the portal and dashboard.",
@@ -216,19 +218,21 @@ export const projects: readonly Project[] = [
     spec: {
       lighthousePerformance: measured(100, MEASURED_ON, {
         qualifier: "mobile · 3 patient pages",
-        note: "Home, appointments and lab results all 100; LCP 0.9–1.1 s, CLS 0",
+        note: "Home, appointments and lab results all 100; LCP 0.9 s, CLS 0",
       }),
       lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "same 3 pages" }),
       axeViolations: measured(0, MEASURED_ON, {
         note: "15 pages and states, plus 5 again at 200% text in high contrast",
       }),
       testCount: measured(65, MEASURED_ON, { note: "45 Jest + 20 Cypress" }),
-      jsBundleKb: measured(231, MEASURED_ON, {
-        display: "216–231",
+      jsBundleKb: measured(233, MEASURED_ON, {
+        display: "218–233",
         qualifier: "first load, transferred",
         note: "Range across the 3 patient pages",
       }),
-      basis: LOCAL_BASIS,
+      basis: liveBasis(
+        "Lighthouse and first-load JS against the deployed demo. Test counts and axe from the repo's own suites the same day (axe also 0 on the live site).",
+      ),
     },
     liveUrl: siteUrls.portal,
     codeUrl: `${githubProfile}/larkspur-portal`,
@@ -270,8 +274,8 @@ export const projects: readonly Project[] = [
     ],
     performance: [
       "Every feature area is a lazy-loaded route; the initial bundle is just Angular, the router and auth (about 106 kB transferred). Material, forms and dialogs load when needed.",
-      "Lighthouse mobile, median of 5 runs: 96 on the login page and 90 on the board (single runs 87–90). The board's LCP waits for its lazy chunks and two API calls under simulated slow 4G, so it sits right at the 90 target rather than comfortably above it.",
-      "These are local measurements on a production build, 2026-12-09; the live site will be re-measured once deployed.",
+      "Lighthouse mobile on the live site, median of 5 runs: 99 on the login page (98–99) and 95 on the board (91–96), above the 90 target on every run. The board's LCP (2.7–2.8 s) waits for its lazy chunks and two API calls under simulated slow 4G.",
+      "Measured on the live deployment on 2026-12-09. The local production build was slower (96 and 90), so the figures above are the deployed ones, not the best case.",
     ],
     testing: [
       "Jest for components and services; Cypress for end-to-end flows.",
@@ -290,9 +294,9 @@ export const projects: readonly Project[] = [
       "Cypress",
     ],
     spec: {
-      lighthousePerformance: measured(90, MEASURED_ON, {
+      lighthousePerformance: measured(95, MEASURED_ON, {
         qualifier: "mobile · board, median of 5",
-        note: "Single runs 87–90; login page 96",
+        note: "Single runs 91–96; login page 99",
       }),
       lighthouseAccessibility: measured(100, MEASURED_ON, { qualifier: "login and board" }),
       axeViolations: measured(0, MEASURED_ON, { note: "Every page and dialog the Cypress tests visit" }),
@@ -301,7 +305,9 @@ export const projects: readonly Project[] = [
         qualifier: "initial, est. transfer",
         note: "401 kB raw; everything else is lazy-loaded",
       }),
-      basis: LOCAL_BASIS,
+      basis: liveBasis(
+        "Lighthouse against the deployed app. Tests, axe and bundle size from the repo's own test and build runs the same day.",
+      ),
     },
     liveUrl: siteUrls.taskflow,
     codeUrl: `${githubProfile}/taskflow`,

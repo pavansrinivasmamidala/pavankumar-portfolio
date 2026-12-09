@@ -100,7 +100,7 @@ export default function Home() {
           index="01 / Selected work"
           title="Selected work"
           name="WorkSection"
-          intro="Three projects, each with a spec sheet. Every number is real and dated; until the sites are deployed, they come from local production builds."
+          intro="Three projects, each with a spec sheet. Every number is real and dated, and the Lighthouse scores come from the live sites."
         >
           <ol className="grid gap-14 md:gap-20 print:gap-1.5">
             {projects.map((p) => (
